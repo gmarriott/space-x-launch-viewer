@@ -7,7 +7,7 @@ const CONSTANTS = {
   LOGO: logo,
   SPACE_X_IMAGE: launchHomeImage,
   SPACE_X_RETINA_IMAGES: `${launchHomeImage} 1x, ${launchHomeImageX2} 2x, ${launchHomeImageX3} 3x`,
-  SPACE_X_API: "https://api.spacexdata.com/v3/launches",
+  LAUNCHES_URL: `${process.env.PUBLIC_URL}/launches.json`,
   INCREMENT: 1,
 };
 

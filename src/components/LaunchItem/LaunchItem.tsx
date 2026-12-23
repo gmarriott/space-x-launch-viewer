@@ -9,6 +9,28 @@ import {
   AccordionSummary,
 } from '@mui/material';
 
+// Launches that aren't firmly scheduled have placeholder dates, so only show
+// as much of the date as is actually known.
+const formatDate = (date_utc: string, precision: string | null) => {
+  const date = Moment.utc(date_utc);
+  // "Quarter 1" -> "Q1 2027", "Year Half 2" -> "H2 2027"
+  const part = precision?.match(/^(?:Year )?(Quarter|Half) (\d)$/);
+  if (part) {
+    return `${part[1][0]}${part[2]} ${date.format('YYYY')}`;
+  }
+  switch (precision) {
+    case 'Decade':
+      return 'Date TBD';
+    case 'Year':
+    case 'Fiscal Year':
+      return date.format('YYYY');
+    case 'Month':
+      return date.format('MMMM YYYY');
+    default:
+      return Moment(date_utc).format('Do MMMM YYYY');
+  }
+};
+
 interface LaunchItemProps {
   index: number;
   activeId: number | undefined;
@@ -16,10 +38,11 @@ interface LaunchItemProps {
   flight_number: number;
   name: string;
   date_utc: string;
+  date_precision: string | null;
   rocket_name: string;
-  launch_success: boolean;
-  details: string;
-  article: string;
+  status: string;
+  details: string | null;
+  article: string | null;
 }
 
 export const LaunchItem = ({
@@ -29,8 +52,9 @@ export const LaunchItem = ({
   flight_number,
   name,
   date_utc,
+  date_precision,
   rocket_name,
-  launch_success,
+  status,
   details,
   article,
 }: LaunchItemProps) => {
@@ -39,7 +63,10 @@ export const LaunchItem = ({
   }
 
   return (
-    <Accordion className="launch-item">
+    <Accordion
+      className="launch-item"
+      TransitionProps={{ unmountOnExit: true }}
+    >
       <AccordionSummary
         expandIcon={<MdArrowDropDown />}
         aria-controls="panel1a-content"
@@ -52,7 +79,7 @@ export const LaunchItem = ({
         <div className="end-container">
           <span className="item-details">
             <span className="launch-date">
-              {Moment(date_utc).format('Do MMMM YYYY')}
+              {formatDate(date_utc, date_precision)}
             </span>
             <span className="rocket-name">{rocket_name}</span>
           </span>
@@ -63,7 +90,7 @@ export const LaunchItem = ({
           className={classNames('launch-details', {
             active: activeId === index,
           })}
-          launch_success={launch_success}
+          status={status}
           details={details}
           article={article}
         />
