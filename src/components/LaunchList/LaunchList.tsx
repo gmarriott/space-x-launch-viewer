@@ -3,15 +3,17 @@ import Moment from 'moment';
 import { LaunchItem } from '../LaunchItem';
 
 interface Links {
-  article: string;
+  article: string | null;
 }
 interface Launch {
+  id: string;
   links: Links;
-  details: string;
-  success: boolean;
+  details: string | null;
+  status: string;
   flight_number: number;
   name: string;
   date_utc: string;
+  date_precision: string | null;
   rocket_name: string;
 }
 
@@ -60,7 +62,7 @@ export const LaunchList = ({
   if (hasError) {
     return (
       <span className="launch-list-error-msg">
-        <p>Error requesting data from the SpaceX API.</p>
+        <p>Sorry, the launch data could not be loaded.</p>
       </span>
     );
   }
@@ -78,15 +80,16 @@ export const LaunchList = ({
       {launches.map((launch, index) => {
         return (
           <LaunchItem
-            key={index}
+            key={launch.id}
             index={index}
             activeId={activeId}
             onClick={() => onClick(index)}
             flight_number={launch.flight_number}
             name={launch.name}
             date_utc={launch.date_utc}
+            date_precision={launch.date_precision}
             rocket_name={launch.rocket_name}
-            launch_success={launch.success}
+            status={launch.status}
             details={launch.details}
             article={launch.links.article}
           />

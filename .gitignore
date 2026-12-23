@@ -11,6 +11,10 @@
 # production
 /build
 
+# downloaded launch data (npm run fetch-launches)
+/public/launches.json
+/public/launches.json.tmp
+
 # misc
 .DS_Store
 .env.local

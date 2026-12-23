@@ -2,26 +2,21 @@ import React from 'react';
 
 interface LaunchInformationProps {
   className: string;
-  launch_success: boolean;
-  details: string;
-  article: string;
+  status: string;
+  details: string | null;
+  article: string | null;
 }
 
 export const LaunchInformation = ({
   className,
-  launch_success,
+  status,
   details,
   article,
 }: LaunchInformationProps) => {
   return (
     <div className={className}>
       <div className="accordion-content">
-        <span>
-          Launch Status:{' '}
-          {launch_success
-            ? 'This launch was a success'
-            : 'This launch was unsuccessful'}
-        </span>
+        <span>Launch Status: {status}</span>
         <br />
         <br />
         <span>
@@ -33,7 +28,7 @@ export const LaunchInformation = ({
         <br />
         <br />
         {article === null ? (
-          <p>No articles yet published regarding this launch</p>
+          <p>No coverage available for this launch yet</p>
         ) : (
           <span>
             Launch Coverage:&nbsp;
@@ -43,7 +38,7 @@ export const LaunchInformation = ({
               href={article}
               rel="noreferrer"
             >
-              Available article on launch
+              View launch coverage
             </a>
           </span>
         )}

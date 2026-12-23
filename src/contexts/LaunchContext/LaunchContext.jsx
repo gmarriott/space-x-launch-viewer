@@ -1,5 +1,5 @@
 import React from "react";
-import { GetLaunchesAPI, GetRocketAPI } from "../../api/GetLaunches";
+import { GetLaunchesAPI } from "../../api/GetLaunches";
 
 export const launchContextDefaults = {
   listLaunches: Function,
@@ -31,20 +31,13 @@ export const LaunchProvider = ({ children }) => {
           setFilter("");
           setLoading(true);
           setSort(false);
+          setError(false);
           try {
-            const response = await GetLaunchesAPI();
-
-            Promise.all(
-              response.map(async (item) => {
-                const rocket = await GetRocketAPI(item.rocket);
-                item.rocket_name = rocket.name;
-              })
-            ).then(() => {
-              setLoading(false);
-              setItems(response);
-            });
+            setItems(await GetLaunchesAPI());
           } catch {
             setError(true);
+          } finally {
+            setLoading(false);
           }
         }, []),
         items,
