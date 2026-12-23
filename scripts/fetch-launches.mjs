@@ -5,6 +5,7 @@
 // takes about 9, so a file less than an hour old is reused.
 import { mkdir, rename, stat, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { toLaunches } from "./launch-data.mjs";
 
 const API = "https://ll.thespacedevs.com/2.3.0/launches/";
@@ -12,10 +13,15 @@ const SPACEX_ID = "121";
 const PAGE_SIZE = 100;
 const CONCURRENCY = 3;
 const HOUR = 60 * 60 * 1000;
+const REQUEST_TIMEOUT = 45_000;
+const RETRY_DELAY = 5_000;
 
 const output = process.argv[2] ?? "public/launches.json";
 
-const fetchPage = async (offset) => {
+// Retries are shared by the whole run: 9 pages + 5 retries stays under 15.
+let retriesLeft = 5;
+
+const requestPage = async (offset) => {
   const query = new URLSearchParams({
     lsp__id: SPACEX_ID,
     mode: "detailed",
@@ -24,15 +30,34 @@ const fetchPage = async (offset) => {
     offset: String(offset),
   });
   const response = await fetch(`${API}?${query}`, {
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
   });
-  if (response.status === 429) {
-    throw new Error("Launch Library 2 hourly request limit reached; try later.");
-  }
   if (!response.ok) {
-    throw new Error(`Launch Library 2 returned HTTP ${response.status}`);
+    const error = new Error(
+      response.status === 429
+        ? "Launch Library 2 hourly request limit reached; try later."
+        : `Launch Library 2 returned HTTP ${response.status}`
+    );
+    // Asking again won't help with a 4xx, including the hourly limit.
+    error.permanent = response.status < 500;
+    throw error;
   }
   return response.json();
+};
+
+const fetchPage = async (offset) => {
+  for (;;) {
+    try {
+      return await requestPage(offset);
+    } catch (error) {
+      if (error.permanent || retriesLeft === 0) throw error;
+      retriesLeft -= 1;
+      console.warn(
+        `Launches from ${offset}: ${error.message}. Retrying (${retriesLeft} retries left).`
+      );
+      await setTimeout(RETRY_DELAY);
+    }
+  }
 };
 
 const existing = await stat(output).catch(() => null);
